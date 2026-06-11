@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台 - 图片评分系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background: #1a1a2e;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: #16213e;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        h1 {
+            color: #e94560;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #e94560;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #c73e56;
+        }
+
+        .btn-success {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #45a049;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-warning {
+            background: #ff9800;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #e68900;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: #16213e;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            color: white;
+        }
+
+        .stat-card .number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #e94560;
+        }
+
+        .stat-card .label {
+            font-size: 14px;
+            color: #aaa;
+            margin-top: 8px;
+        }
+
+        .section {
+            background: #16213e;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .section h2 {
+            color: white;
+            margin-bottom: 20px;
+            font-size: 20px;
+            border-left: 4px solid #e94560;
+            padding-left: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 12px;
+            background: #0f3460;
+            color: white;
+        }
+
+        td {
+            padding: 12px;
+            color: #ddd;
+            border-bottom: 1px solid #0f3460;
+        }
+
+        tr:hover {
+            background: #1a1a3e;
+        }
+
+        .search-box {
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: none;
+            width: 250px;
+            margin-right: 10px;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .badge-complete {
+            background: #4CAF50;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .badge-incomplete {
+            background: #e94560;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .badge-submitted {
+            background: #2196F3;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .badge-draft {
+            background: #ff9800;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .progress-bar-mini {
+            background: #0f3460;
+            border-radius: 10px;
+            height: 8px;
+            width: 100px;
+            overflow: hidden;
+        }
+
+        .progress-fill-mini {
+            background: #4CAF50;
+            height: 100%;
+            width: 0%;
+        }
+
+        .score-cell {
+            font-family: monospace;
+            font-size: 13px;
+        }
+
+        .tab-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #0f3460;
+            padding-bottom: 10px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            padding: 10px 20px;
+            color: #aaa;
+            cursor: pointer;
+            font-size: 14px;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .tab-btn.active {
+            background: #e94560;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            table {
+                font-size: 12px;
+            }
+            th, td {
+                padding: 8px;
+            }
+            .search-box {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>评分系统管理后台</h1>
+            <div>
+                <button class="btn btn-success" onclick="refreshAll()">🔄 刷新数据</button>
+                <button class="btn btn-primary" onclick="exportData()">📥 导出Excel</button>
+                <button class="btn btn-warning" onclick="location.reload()">🔁 重置过滤</button>
+                <button class="btn btn-danger" onclick="window.location.href='/'">🔙 返回评分页面</button>
+            </div>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="number" id="totalImages">0</div>
+                <div class="label">总图片数</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="completedImages">0</div>
+                <div class="label">已完成图片</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="totalScores">0</div>
+                <div class="label">总评分次数</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="targetPerImage">0</div>
+                <div class="label">目标评分/张</div>
+            </div>
+        </div>
+
+        <!-- 新增：会话统计卡片 -->
+        <div class="stats-grid" id="sessionStatsGrid">
+            <div class="stat-card">
+                <div class="number" id="totalSessions">0</div>
+                <div class="label">总会话数</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="submittedSessions">0</div>
+                <div class="label">已提交会话</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="inProgressSessions">0</div>
+                <div class="label">进行中会话</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="totalDrafts">0</div>
+                <div class="label">草稿保存数</div>
+            </div>
+        </div>
+
+        <!-- Tab 切换 -->
+        <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab('models')">🏆 模型排行榜</button>
+            <button class="tab-btn" onclick="switchTab('images')">🖼️ 图片进度</button>
+            <button class="tab-btn" onclick="switchTab('sessions')">👥 会话管理</button>
+            <button class="tab-btn" onclick="switchTab('scores')">📝 最近评分</button>
+        </div>
+
+        <!-- Tab 1: 模型统计 -->
+        <div id="tab-models" class="tab-content active">
+            <div class="section">
+                <h2>🏆 模型排行榜（各维度平均分）</h2>
+                <div style="overflow-x: auto;">
+                    <table id="modelTable">
+                        <thead>
+                            <tr><th>排名</th><th>模型名称</th><th>总评分次数</th><th>🎨 质量</th><th>📷 真实感</th><th>📝 图文一致性</th><th>总图片数</th></tr>
+                        </thead>
+                        <tbody id="modelTableBody">
+                            <tr><td colspan="7">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: 图片进度 -->
+        <div id="tab-images" class="tab-content">
+            <div class="section">
+                <h2>🖼️ 图片评分进度</h2>
+                <div class="filter-bar">
+                    <input type="text" id="searchInput" class="search-box" placeholder="🔍 搜索图片路径..." onkeyup="filterImages()">
+                    <select id="statusFilter" class="search-box" onchange="filterImages()">
+                        <option value="all">全部</option>
+                        <option value="complete">已完成</option>
+                        <option value="incomplete">未完成</option>
+                    </select>
+                    <select id="modelFilter" class="search-box" onchange="filterImages()">
+                        <option value="all">所有模型</option>
+                    </select>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table id="imageTable">
+                        <thead>
+                            <tr><th>图片路径</th><th>所属模型</th><th>中文提示词</th><th>当前评分次数</th><th>目标次数</th><th>进度</th><th>状态</th></tr>
+                        </thead>
+                        <tbody id="imageTableBody">
+                            <tr><td colspan="7">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: 会话管理（新增） -->
+        <div id="tab-sessions" class="tab-content">
+            <div class="section">
+                <h2>👥 评分会话列表</h2>
+                <div class="filter-bar">
+                    <input type="text" id="sessionSearch" class="search-box" placeholder="🔍 搜索用户名..." onkeyup="filterSessions()">
+                    <select id="sessionStatusFilter" class="search-box" onchange="filterSessions()">
+                        <option value="all">全部</option>
+                        <option value="submitted">已提交</option>
+                        <option value="pending">进行中</option>
+                    </select>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table id="sessionTable">
+                        <thead>
+                            <tr><th>用户名</th><th>会话ID</th><th>图片总数</th><th>已保存</th><th>进度</th><th>状态</th><th>创建时间</th><th>提交时间</th></tr>
+                        </thead>
+                        <tbody id="sessionTableBody">
+                            <tr><td colspan="8">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 4: 最近评分 -->
+        <div id="tab-scores" class="tab-content">
+            <div class="section">
+                <h2>📝 最近评分记录（3维度）</h2>
+                <div style="overflow-x: auto;">
+                    <table id="recentScoresTable">
+                        <thead>
+                            <tr><th>时间</th><th>用户名</th><th>图片</th><th>🎨 质量</th><th>📷 真实感</th><th>📝 图文一致性</th></tr>
+                        </thead>
+                        <tbody id="recentScoresBody">
+                            <tr><td colspan="6">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allImages = [];
+        let allSessions = [];
+        let allModels = [];
+
+        // 切换 Tab
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            event.target.classList.add('active');
+            
+            // 刷新对应 tab 的数据
+            if (tabName === 'sessions') {
+                loadSessions();
+            }
+        }
+
+        async function refreshAll() {
+            await loadStats();
+            await loadModelStats();
+            await loadImageProgress();
+            await loadSessions();
+            await loadRecentScores();
+        }
+
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/progress');
+                const data = await res.json();
+                document.getElementById('totalImages').innerText = data.total_images;
+                document.getElementById('completedImages').innerText = data.completed_images;
+                document.getElementById('totalScores').innerText = data.total_scores;
+                document.getElementById('targetPerImage').innerText = data.target_per_image;
+            } catch(e) {
+                console.error('加载统计失败', e);
+            }
+        }
+
+        async function loadModelStats() {
+            try {
+                const res = await fetch('/api/model-stats');
+                const stats = await res.json();
+                const tbody = document.getElementById('modelTableBody');
+                
+                if (stats.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7">暂无数据</td></tr>';
+                    return;
+                }
+                
+                allModels = stats;
+                tbody.innerHTML = stats.map((s, idx) => `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td><strong>${escapeHtml(s.model_name)}</strong></td>
+                        <td>${s.total_votes}</td>
+                        <td class="score-cell" style="color:#ffc107;">⭐ ${s.avg_quality}</td>
+                        <td class="score-cell" style="color:#4CAF50;">📷 ${s.avg_realism}</td>
+                        <td class="score-cell" style="color:#2196F3;">📝 ${s.avg_consistency}</td>
+                        <td>${s.total_images}</td>
+                    </tr>
+                `).join('');
+            } catch(e) {
+                console.error('加载模型统计失败', e);
+            }
+        }
+
+        async function loadImageProgress() {
+            try {
+                const res = await fetch('/api/image-progress');
+                allImages = await res.json();
+                
+                // 填充模型过滤器
+                const models = [...new Set(allImages.map(img => img.model_name))];
+                const modelFilter = document.getElementById('modelFilter');
+                modelFilter.innerHTML = '<option value="all">所有模型</option>' + 
+                    models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+                
+                renderImageTable();
+            } catch(e) {
+                console.error('加载图片进度失败', e);
+            }
+        }
+
+        function renderImageTable() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            const modelFilter = document.getElementById('modelFilter').value;
+            
+            let filtered = allImages;
+            
+            if (searchTerm) {
+                filtered = filtered.filter(img => img.image_path.toLowerCase().includes(searchTerm));
+            }
+            
+            if (statusFilter === 'complete') {
+                filtered = filtered.filter(img => img.is_complete);
+            } else if (statusFilter === 'incomplete') {
+                filtered = filtered.filter(img => !img.is_complete);
+            }
+            
+            if (modelFilter !== 'all') {
+                filtered = filtered.filter(img => img.model_name === modelFilter);
+            }
+            
+            const tbody = document.getElementById('imageTableBody');
+            
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7">暂无数据</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = filtered.map(img => {
+                const percent = (img.current / img.target) * 100;
+                return `
+                    <tr>
+                        <td style="font-size:12px;">${escapeHtml(img.image_path)}</td>
+                        <td>${escapeHtml(img.model_name)}</td>
+                        <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(img.prompt_zh)}">${escapeHtml(img.prompt_zh.substring(0, 30))}${img.prompt_zh.length > 30 ? '...' : ''}</td>
+                        <td>${img.current}</td>
+                        <td>${img.target}</td>
+                        <td>
+                            <div class="progress-bar-mini">
+                                <div class="progress-fill-mini" style="width: ${percent}%"></div>
+                            </div>
+                            <span style="font-size:11px;">${Math.round(percent)}%</span>
+                        </td>
+                        <td>
+                            ${img.is_complete ? 
+                                '<span class="badge-complete">✅ 已完成</span>' : 
+                                '<span class="badge-incomplete">⏳ 进行中</span>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 新增：加载会话列表
+        async function loadSessions() {
+            try {
+                // 注意：需要后端添加这个 API，或者直接从数据库读取
+                // 如果后端没有 /api/sessions 接口，这里会失败
+                const res = await fetch('/api/sessions');
+                if (!res.ok) {
+                    // 如果 API 不存在，显示提示
+                    document.getElementById('sessionTableBody').innerHTML = '<tr><td colspan="8">会话管理功能需要后端添加 /api/sessions 接口</td></tr>';
+                    document.getElementById('totalSessions').innerText = 'N/A';
+                    document.getElementById('submittedSessions').innerText = 'N/A';
+                    document.getElementById('inProgressSessions').innerText = 'N/A';
+                    document.getElementById('totalDrafts').innerText = 'N/A';
+                    return;
+                }
+                const data = await res.json();
+                allSessions = data.sessions;
+                
+                document.getElementById('totalSessions').innerText = data.total_sessions || allSessions.length;
+                document.getElementById('submittedSessions').innerText = data.submitted_count || allSessions.filter(s => s.submitted).length;
+                document.getElementById('inProgressSessions').innerText = data.in_progress_count || allSessions.filter(s => !s.submitted).length;
+                document.getElementById('totalDrafts').innerText = data.total_drafts || 0;
+                
+                renderSessionTable();
+            } catch(e) {
+                console.error('加载会话列表失败', e);
+                document.getElementById('sessionTableBody').innerHTML = '<tr><td colspan="8">加载失败，请确保后端已添加 /api/sessions 接口</td></tr>';
+            }
+        }
+
+        function renderSessionTable() {
+            const searchTerm = document.getElementById('sessionSearch')?.value.toLowerCase() || '';
+            const statusFilter = document.getElementById('sessionStatusFilter')?.value || 'all';
+            
+            let filtered = allSessions;
+            
+            if (searchTerm) {
+                filtered = filtered.filter(s => s.username.toLowerCase().includes(searchTerm));
+            }
+            
+            if (statusFilter === 'submitted') {
+                filtered = filtered.filter(s => s.submitted);
+            } else if (statusFilter === 'pending') {
+                filtered = filtered.filter(s => !s.submitted);
+            }
+            
+            const tbody = document.getElementById('sessionTableBody');
+            
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8">暂无数据</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = filtered.map(s => {
+                const percent = (s.saved_count / s.total_images) * 100;
+                return `
+                    <tr>
+                        <td><strong>${escapeHtml(s.username)}</strong></td>
+                        <td style="font-size:11px;">${escapeHtml(s.session_id.substring(0, 8))}...</td>
+                        <td>${s.total_images}</td>
+                        <td>${s.saved_count}</td>
+                        <td>
+                            <div class="progress-bar-mini">
+                                <div class="progress-fill-mini" style="width: ${percent}%; background: ${s.submitted ? '#2196F3' : '#ff9800'}"></div>
+                            </div>
+                            <span style="font-size:11px;">${Math.round(percent)}%</span>
+                        </td>
+                        <td>
+                            ${s.submitted ? 
+                                '<span class="badge-submitted">✅ 已提交</span>' : 
+                                '<span class="badge-draft">📝 进行中</span>'}
+                        </td>
+                        <td style="font-size:12px;">${s.created_at || '-'}</td>
+                        <td style="font-size:12px;">${s.submitted_at || '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function filterImages() {
+            renderImageTable();
+        }
+
+        function filterSessions() {
+            renderSessionTable();
+        }
+
+        async function loadRecentScores() {
+            try {
+                const res = await fetch('/api/recent-scores');
+                const scores = await res.json();
+                const tbody = document.getElementById('recentScoresBody');
+                
+                if (scores.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6">暂无评分记录</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = scores.map(s => `
+                    <tr>
+                        <td style="font-size:12px;">${escapeHtml(s.created_at)}</td>
+                        <td><strong>${escapeHtml(s.username)}</strong></td>
+                        <td style="font-size:11px; max-width:300px; word-break:break-all;">${escapeHtml(s.image_path)}</td>
+                        <td class="score-cell" style="color:#ffc107;">${s.quality}</td>
+                        <td class="score-cell" style="color:#4CAF50;">${s.realism}</td>
+                        <td class="score-cell" style="color:#2196F3;">${s.consistency}</td>
+                    </tr>
+                `).join('');
+            } catch(e) {
+                console.error('加载最近评分失败', e);
+            }
+        }
+
+        async function exportData() {
+            showMessage('正在生成Excel...', 'info');
+            try {
+                window.location.href = '/api/export';
+                setTimeout(() => showMessage('导出成功！', 'success'), 1000);
+            } catch(e) {
+                showMessage('导出失败', 'error');
+            }
+        }
+
+        function showMessage(msg, type) {
+            const div = document.createElement('div');
+            div.style.position = 'fixed';
+            div.style.bottom = '20px';
+            div.style.right = '20px';
+            div.style.padding = '12px 20px';
+            div.style.borderRadius = '10px';
+            div.style.color = 'white';
+            div.style.zIndex = '1000';
+            div.style.backgroundColor = type === 'success' ? '#4CAF50' : (type === 'error' ? '#e74c3c' : '#2196F3');
+            div.innerText = msg;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 3000);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 初始化
+        refreshAll();
+        setInterval(refreshAll, 30000); // 每30秒自动刷新
+    </script>
+</body>
+</html>

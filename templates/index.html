@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>AI模型图片评分系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        /* 左侧主内容区 */
+        .main-content {
+            flex: 3;
+            min-width: 300px;
+        }
+
+        /* 右侧侧边栏 */
+        .sidebar {
+            flex: 1;
+            min-width: 280px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            padding: 20px;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+
+        .header-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 16px;
+            font-size: 13px;
+        }
+
+        .user-area {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .user-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 14px;
+        }
+
+        .user-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-save {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-right: 12px;
+        }
+
+        .btn-save:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .progress-section {
+            background: #f5f5f5;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 16px;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: #555;
+        }
+
+        .progress-bar {
+            background: #e0e0e0;
+            border-radius: 10px;
+            height: 8px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            height: 100%;
+            transition: width 0.5s;
+        }
+
+        /* 图片卡片 */
+        .image-card {
+            background: white;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+
+        .image-card img {
+            width: 100%;
+            height: auto;
+            max-height: 400px;
+            object-fit: contain;
+            background: #f0f0f0;
+        }
+
+        .card-body {
+            padding: 24px;
+        }
+
+        .model-badge {
+            background: #667eea;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            display: inline-block;
+        }
+
+        .prompt-box {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 12px;
+            margin: 15px 0;
+            border-left: 4px solid #667eea;
+        }
+
+        .prompt-zh {
+            color: #333;
+            font-size: 14px;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .prompt-en {
+            color: #888;
+            font-size: 12px;
+            word-break: break-all;
+        }
+
+        /* 评分维度 */
+        .dimension {
+            margin: 20px 0;
+        }
+
+        .dimension-label {
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .slider-container {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .slider-container input[type="range"] {
+            flex: 4;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #e0e0e0;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #667eea;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .number-input {
+            flex: 1;
+            width: 70px;
+            padding: 8px 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            text-align: center;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .number-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            margin-top: 24px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .nav-btn {
+            flex: 1;
+            padding: 12px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .counter {
+            text-align: center;
+            font-size: 14px;
+            color: #666;
+            margin-top: 15px;
+        }
+
+        /* 侧边栏样式 */
+        .sidebar-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .sidebar-stats {
+            background: #f5f5f5;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .sidebar-stats .saved-count {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+
+        .sidebar-stats .total-count {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .sidebar-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding: 4px;
+        }
+
+        .sidebar-item {
+            padding: 8px 4px;
+            font-size: 11px;
+            border: 1px solid #ddd;
+            background: white;
+            cursor: pointer;
+            border-radius: 8px;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .sidebar-item:hover:not(.submitted) {
+            background: #f0f0f0;
+            transform: scale(1.02);
+        }
+
+        .sidebar-item.saved {
+            background: #4CAF50;
+            color: white;
+            border-color: #4CAF50;
+        }
+
+        .sidebar-item.unsaved {
+            background: #f44336;
+            color: white;
+            border-color: #f44336;
+        }
+
+        .sidebar-item.current {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        }
+
+        .sidebar-item.submitted {
+            background: #ccc;
+            color: #666;
+            cursor: not-allowed;
+        }
+
+        /* 弹窗样式 */
+        .dialog-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .dialog {
+            background: white;
+            border-radius: 24px;
+            padding: 28px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .dialog-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 16px;
+            color: #ff9800;
+        }
+
+        .dialog-message {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .dialog-progress {
+            background: #f5f5f5;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 24px;
+        }
+
+        .dialog-progress .saved {
+            color: #4CAF50;
+            font-weight: bold;
+        }
+
+        .dialog-progress .warning {
+            color: #f44336;
+            margin-top: 8px;
+            font-size: 14px;
+        }
+
+        .dialog-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .dialog-buttons button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .cancel-btn {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .confirm-btn {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+        }
+
+        .confirm-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .message {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            border-radius: 12px;
+            color: white;
+            font-size: 14px;
+            z-index: 1000;
+        }
+
+        .message.success { background: #4CAF50; }
+        .message.error { background: #e74c3c; }
+        .message.info { background: #2196F3; }
+        .message.warning { background: #ff9800; }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+        }
+
+        .submitted-notice {
+            text-align: center;
+            padding: 40px;
+            background: white;
+            border-radius: 24px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app">
+        <div class="main-content">
+            <div class="header-card">
+                <h1>🎨 AI模型图片质量评分</h1>
+                <div class="subtitle">请对质量、真实感、图文一致性进行评分（0-10分）</div>
+
+                <div class="user-area" id="userArea">
+                    <input type="text" id="username" class="user-input" placeholder="请输入你的昵称/工号">
+                    <button class="btn-primary" onclick="startRating()">开始/继续评分</button>
+                </div>
+
+                <div id="progressPanel" style="display: none;">
+                    <div class="progress-section">
+                        <div class="stats-row">
+                            <span>📊 整体进度</span>
+                            <span id="globalProgress">0%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="globalProgressBar"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="contentArea">
+                <div class="loading">👆 请输入昵称，点击"开始评分"</div>
+            </div>
+        </div>
+
+        <div class="sidebar" id="sidebar" style="display: none;">
+            <div class="sidebar-title">📋 评分进度</div>
+            <div class="sidebar-stats">
+                <span class="saved-count" id="savedCount">0</span>
+                <span> / </span>
+                <span class="total-count" id="totalCount">0</span>
+                <div style="font-size: 12px; margin-top: 4px;">已保存 / 总数</div>
+            </div>
+            <div class="sidebar-grid" id="sidebarGrid"></div>
+            <button class="btn-submit" id="submitBtn" onclick="openSubmitDialog()">提交所有评分</button>
+        </div>
+    </div>
+
+    <script>
+        // 全局状态
+        let sessionId = null;
+        let allImages = [];      // 所有图片信息 {index, image_path, prompt_zh, prompt_en, model_name, is_saved, saved_rating}
+        let currentIndex = 0;
+        let currentRatings = {}; // 当前未保存的评分 {image_path: {quality, realism, consistency}}
+        let isSubmitted = false;
+        let isLoading = false;
+
+        // DOM 元素
+        let usernameInput, userArea, progressPanel, sidebar, contentArea;
+        let globalProgressSpan, globalProgressBar;
+        let savedCountSpan, totalCountSpan, sidebarGrid, submitBtn;
+
+        // 初始化 DOM 引用
+        function initDomRefs() {
+            usernameInput = document.getElementById('username');
+            userArea = document.getElementById('userArea');
+            progressPanel = document.getElementById('progressPanel');
+            sidebar = document.getElementById('sidebar');
+            contentArea = document.getElementById('contentArea');
+            globalProgressSpan = document.getElementById('globalProgress');
+            globalProgressBar = document.getElementById('globalProgressBar');
+            savedCountSpan = document.getElementById('savedCount');
+            totalCountSpan = document.getElementById('totalCount');
+            sidebarGrid = document.getElementById('sidebarGrid');
+            submitBtn = document.getElementById('submitBtn');
+        }
+
+        // 工具函数
+        function showMessage(msg, type) {
+            const div = document.createElement('div');
+            div.className = `message ${type}`;
+            div.innerText = msg;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 3000);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 加载整体进度
+        async function loadGlobalProgress() {
+            try {
+                const res = await fetch('/api/progress');
+                const data = await res.json();
+                globalProgressSpan.innerText = data.progress_percent + '%';
+                globalProgressBar.style.width = data.progress_percent + '%';
+            } catch(e) { console.error(e); }
+        }
+
+        // 开始/继续评分
+        async function startRating() {
+            const username = usernameInput.value.trim();
+            if (!username) {
+                showMessage('请输入昵称/工号', 'error');
+                return;
+            }
+            
+            localStorage.setItem('ratingUsername', username);
+            
+            showMessage('正在创建会话...', 'info');
+            
+            try {
+                const res = await fetch('/api/session/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: username })
+                });
+                const data = await res.json();
+                
+                if (data.error) {
+                    showMessage(data.error, 'error');
+                    return;
+                }
+                
+                sessionId = data.session_id;
+                localStorage.setItem('sessionId', sessionId);
+                
+                if (data.resumed) {
+                    showMessage('继续上次未完成的评分', 'success');
+                } else {
+                    showMessage(`会话创建成功，共 ${data.total_images} 张图片需要评分`, 'success');
+                }
+                
+                progressPanel.style.display = 'block';
+                sidebar.style.display = 'block';
+                userArea.style.display = 'none';
+                
+                await loadSessionStatus();
+                
+            } catch(e) {
+                console.error(e);
+                showMessage('启动失败，请重试', 'error');
+            }
+        }
+
+        // 加载会话状态
+        async function loadSessionStatus() {
+            if (!sessionId) return;
+            
+            isLoading = true;
+            contentArea.innerHTML = '<div class="loading">加载中...</div>';
+            
+            try {
+                const res = await fetch(`/api/session/${sessionId}/status`);
+                const data = await res.json();
+                
+                if (data.error) {
+                    showMessage(data.error, 'error');
+                    return;
+                }
+                
+                isSubmitted = data.submitted;
+                allImages = data.images;
+                totalCountSpan.innerText = data.total_images;
+                
+                if (isSubmitted) {
+                    renderSubmittedView();
+                    return;
+                }
+                
+                // 初始化 currentRatings（加载已保存的评分）
+                currentRatings = {};
+                for (let img of allImages) {
+                    if (img.is_saved && img.saved_rating) {
+                        currentRatings[img.image_path] = { ...img.saved_rating };
+                    }
+                }
+                
+                // 找到第一个未保存的图片作为起始位置
+                const firstUnsaved = allImages.findIndex(img => !img.is_saved);
+                currentIndex = firstUnsaved !== -1 ? firstUnsaved : 0;
+                
+                updateSidebar();
+                renderCurrentImage();
+                
+            } catch(e) {
+                console.error(e);
+                contentArea.innerHTML = '<div class="loading">加载失败，请刷新重试</div>';
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        // 渲染侧边栏
+        function updateSidebar() {
+            const savedCount = allImages.filter(img => img.is_saved).length;
+            savedCountSpan.innerText = savedCount;
+            
+            sidebarGrid.innerHTML = allImages.map((img, idx) => {
+                let statusClass = '';
+                let statusIcon = '';
+                
+                if (isSubmitted) {
+                    statusClass = 'submitted';
+                    statusIcon = '🔒';
+                } else if (img.is_saved) {
+                    statusClass = 'saved';
+                    statusIcon = '✅';
+                } else {
+                    statusClass = 'unsaved';
+                    statusIcon = '❌';
+                }
+                
+                if (currentIndex === idx && !isSubmitted) {
+                    statusClass += ' current';
+                }
+                
+                return `
+                    <button class="sidebar-item ${statusClass}" 
+                            onclick="jumpToImage(${idx})"
+                            ${isSubmitted ? 'disabled' : ''}>
+                        ${statusIcon} ${idx + 1}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // 跳转到指定图片
+        function jumpToImage(index) {
+            if (isSubmitted) return;
+            if (index < 0 || index >= allImages.length) return;
+            
+            // 检查当前图片是否有未保存的修改
+            const currentImg = allImages[currentIndex];
+            const currentUnsaved = currentRatings[currentImg.image_path];
+            const originalSaved = currentImg.saved_rating;
+            
+            if (currentUnsaved && originalSaved) {
+                const isModified = currentUnsaved.quality !== originalSaved.quality ||
+                                 currentUnsaved.realism !== originalSaved.realism ||
+                                 currentUnsaved.consistency !== originalSaved.consistency;
+                if (isModified) {
+                    if (confirm('当前图片的评分尚未保存，是否放弃修改并跳转？')) {
+                        // 放弃修改，恢复原值
+                        delete currentRatings[currentImg.image_path];
+                        currentIndex = index;
+                        renderCurrentImage();
+                        updateSidebar();
+                    }
+                    return;
+                }
+            } else if (currentUnsaved && !originalSaved) {
+                if (confirm('当前图片的评分尚未保存，是否放弃修改并跳转？')) {
+                    delete currentRatings[currentImg.image_path];
+                    currentIndex = index;
+                    renderCurrentImage();
+                    updateSidebar();
+                }
+                return;
+            }
+            
+            currentIndex = index;
+            renderCurrentImage();
+            updateSidebar();
+        }
+
+        // 渲染当前图片
+        function renderCurrentImage() {
+            if (allImages.length === 0 || currentIndex >= allImages.length) {
+                contentArea.innerHTML = '<div class="empty-state">没有图片需要评分</div>';
+                return;
+            }
+            
+            const img = allImages[currentIndex];
+            const savedRating = img.saved_rating;
+            const unsavedRating = currentRatings[img.image_path];
+            
+            // 优先使用未保存的评分，否则使用已保存的，否则默认 5.0
+            let quality = 5.0, realism = 5.0, consistency = 5.0;
+            if (unsavedRating) {
+                quality = unsavedRating.quality;
+                realism = unsavedRating.realism;
+                consistency = unsavedRating.consistency;
+            } else if (savedRating) {
+                quality = savedRating.quality;
+                realism = savedRating.realism;
+                consistency = savedRating.consistency;
+            }
+            
+            const isSaved = img.is_saved;
+            const isModified = unsavedRating !== undefined;
+            const saveStatusText = isModified ? '未保存' : (isSaved ? '已保存' : '未保存');
+            const saveStatusColor = isModified ? '#ff9800' : (isSaved ? '#4CAF50' : '#f44336');
+            
+            contentArea.innerHTML = `
+                <div class="image-card">
+                    <img src="${img.image_path}" alt="图片" onerror="this.src='https://via.placeholder.com/400x300?text=Image+Error'">
+                    <div class="card-body">
+                        <div class="model-badge">${escapeHtml(img.model_name)}</div>
+                        
+                        <div class="prompt-box">
+                            <div class="prompt-zh">📝 中文：${escapeHtml(img.prompt_zh || '无描述')}</div>
+                            <div class="prompt-en">🇬🇧 English: ${escapeHtml(img.prompt_en || 'No description')}</div>
+                        </div>
+                        
+                        <div class="dimension">
+                            <div class="dimension-label">🎨 质量（画质、细节、美感）</div>
+                            <div class="slider-container">
+                                <input type="range" id="quality_slider" min="0" max="10" step="0.1" value="${quality}" oninput="updateRating('quality', this.value)">
+                                <input type="number" id="quality_input" class="number-input" min="0" max="10" step="0.1" value="${quality.toFixed(1)}" oninput="updateRating('quality', this.value)">
+                            </div>
+                        </div>
+                        
+                        <div class="dimension">
+                            <div class="dimension-label">📷 真实感（像真实照片的程度）</div>
+                            <div class="slider-container">
+                                <input type="range" id="realism_slider" min="0" max="10" step="0.1" value="${realism}" oninput="updateRating('realism', this.value)">
+                                <input type="number" id="realism_input" class="number-input" min="0" max="10" step="0.1" value="${realism.toFixed(1)}" oninput="updateRating('realism', this.value)">
+                            </div>
+                        </div>
+                        
+                        <div class="dimension">
+                            <div class="dimension-label">📝 图文一致性（图片与描述匹配程度）</div>
+                            <div class="slider-container">
+                                <input type="range" id="consistency_slider" min="0" max="10" step="0.1" value="${consistency}" oninput="updateRating('consistency', this.value)">
+                                <input type="number" id="consistency_input" class="number-input" min="0" max="10" step="0.1" value="${consistency.toFixed(1)}" oninput="updateRating('consistency', this.value)">
+                            </div>
+                        </div>
+                        
+                        <div class="button-group">
+                            <button class="btn-save" id="saveBtn" onclick="saveCurrentRating()">💾 保存这张评分</button>
+                            <div style="flex:1; text-align: right; padding: 12px;">
+                                状态: <span style="color: ${saveStatusColor}; font-weight: bold;">${saveStatusText}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="nav-buttons">
+                            <button class="nav-btn" onclick="prevImage()" ${currentIndex === 0 ? 'disabled' : ''}>◀ 上一张</button>
+                            <span class="counter">第 ${currentIndex + 1} / ${allImages.length} 张</span>
+                            <button class="nav-btn" onclick="nextImage()" ${currentIndex === allImages.length - 1 ? 'disabled' : ''}>下一张 ▶</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 更新评分（滑块/输入框触发）
+        function updateRating(dimension, value) {
+            const numVal = parseFloat(value);
+            if (isNaN(numVal)) return;
+            
+            const img = allImages[currentIndex];
+            if (!currentRatings[img.image_path]) {
+                currentRatings[img.image_path] = { quality: 5.0, realism: 5.0, consistency: 5.0 };
+            }
+            currentRatings[img.image_path][dimension] = numVal;
+            
+            // 同步对应的输入框/滑块
+            const sliderEl = document.getElementById(`${dimension}_slider`);
+            const inputEl = document.getElementById(`${dimension}_input`);
+            if (sliderEl && inputEl) {
+                sliderEl.value = numVal;
+                inputEl.value = numVal.toFixed(1);
+            }
+            
+            // 更新状态显示
+            const statusSpan = document.querySelector('.button-group span');
+            if (statusSpan) {
+                const parent = statusSpan.parentElement;
+                const isModified = true;
+                const isSaved = img.is_saved;
+                const saveStatusText = '未保存';
+                const saveStatusColor = '#ff9800';
+                if (parent) {
+                    parent.innerHTML = `状态: <span style="color: ${saveStatusColor}; font-weight: bold;">${saveStatusText}</span>`;
+                }
+            }
+            
+            // 更新侧边栏（如果之前是已保存，现在修改了，需要变回未保存）
+            if (img.is_saved) {
+                // 修改已保存的图片后，暂时在 UI 上标记为未保存
+                // 但实际后端还是已保存，直到用户重新保存
+                const sidebarItem = sidebarGrid.children[currentIndex];
+                if (sidebarItem) {
+                    sidebarItem.classList.remove('saved');
+                    sidebarItem.classList.add('unsaved');
+                    sidebarItem.innerHTML = '❌ ' + (currentIndex + 1);
+                }
+            }
+        }
+
+        // 保存当前评分
+        async function saveCurrentRating() {
+            if (isSubmitted) {
+                showMessage('已提交，无法修改', 'warning');
+                return;
+            }
+            
+            const img = allImages[currentIndex];
+            const rating = currentRatings[img.image_path];
+            
+            if (!rating || rating.quality === undefined) {
+                showMessage('请先调整评分再保存', 'warning');
+                return;
+            }
+            
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.innerText = '保存中...';
+            
+            try {
+                const res = await fetch(`/api/session/${sessionId}/save`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        image_path: img.image_path,
+                        quality: rating.quality,
+                        realism: rating.realism,
+                        consistency: rating.consistency
+                    })
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    // 更新本地状态
+                    img.is_saved = true;
+                    img.saved_rating = { ...rating };
+                    delete currentRatings[img.image_path];
+                    
+                    updateSidebar();
+                    renderCurrentImage();
+                    showMessage('保存成功', 'success');
+                } else {
+                    showMessage(data.error || '保存失败', 'error');
+                }
+            } catch(e) {
+                showMessage('网络错误，请重试', 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerText = '💾 保存这张评分';
+            }
+        }
+
+        // 上一张
+        function prevImage() {
+            if (currentIndex > 0) {
+                jumpToImage(currentIndex - 1);
+            }
+        }
+
+        // 下一张
+        function nextImage() {
+            if (currentIndex < allImages.length - 1) {
+                jumpToImage(currentIndex + 1);
+            }
+        }
+
+        // 打开提交确认弹窗
+        function openSubmitDialog() {
+            if (isSubmitted) {
+                showMessage('已经提交过了', 'warning');
+                return;
+            }
+            
+            const savedCount = allImages.filter(img => img.is_saved).length;
+            const totalCount = allImages.length;
+            const unsavedCount = totalCount - savedCount;
+            
+            // 创建弹窗
+            const dialogOverlay = document.createElement('div');
+            dialogOverlay.className = 'dialog-overlay';
+            
+            const canSubmit = unsavedCount === 0;
+            
+            dialogOverlay.innerHTML = `
+                <div class="dialog">
+                    <div class="dialog-title">⚠️ 确认提交</div>
+                    <div class="dialog-message">一旦提交将无法再修改任何评分！</div>
+                    <div class="dialog-progress">
+                        <div>✅ 已保存: <span class="saved">${savedCount}</span> / ${totalCount} 张</div>
+                        ${unsavedCount > 0 ? `
+                            <div class="warning">
+                                ❌ 未保存: ${unsavedCount} 张<br>
+                                <small>请先保存所有评分后再提交</small>
+                            </div>
+                        ` : '<div style="color:#4CAF50; margin-top:8px;">🎉 所有图片都已保存，可以提交了</div>'}
+                    </div>
+                    <div class="dialog-buttons">
+                        <button class="cancel-btn" onclick="this.closest('.dialog-overlay').remove()">取消</button>
+                        <button class="confirm-btn" id="confirmSubmitBtn" ${!canSubmit ? 'disabled' : ''}>确认提交</button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(dialogOverlay);
+            
+            if (canSubmit) {
+                const confirmBtn = dialogOverlay.querySelector('#confirmSubmitBtn');
+                confirmBtn.onclick = async () => {
+                    dialogOverlay.remove();
+                    await submitAllRatings();
+                };
+            }
+        }
+
+        // 最终提交
+        async function submitAllRatings() {
+            showMessage('正在提交...', 'info');
+            
+            try {
+                const res = await fetch(`/api/session/${sessionId}/submit`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                const data = await res.json();
+                
+                if (data.success) {
+                    showMessage(`✅ 提交成功！共提交 ${data.submitted_count} 条评分`, 'success');
+                    isSubmitted = true;
+                    updateSidebar();
+                    renderSubmittedView();
+                    
+                    // 清理本地存储
+                    localStorage.removeItem('sessionId');
+                    
+                    // 更新整体进度
+                    loadGlobalProgress();
+                } else if (data.error === 'incomplete') {
+                    showMessage(data.message, 'warning');
+                } else {
+                    showMessage(data.error || '提交失败', 'error');
+                }
+            } catch(e) {
+                showMessage('网络错误，请重试', 'error');
+            }
+        }
+
+        // 渲染已提交的视图
+        function renderSubmittedView() {
+            contentArea.innerHTML = `
+                <div class="submitted-notice">
+                    <div style="font-size: 48px; margin-bottom: 20px;">🎉</div>
+                    <h2>评分已提交</h2>
+                    <p>感谢您的参与！所有评分已成功提交，无法再修改。</p>
+                    <button class="btn-primary" onclick="location.reload()" style="margin-top: 20px;">开始新的评分</button>
+                </div>
+            `;
+            submitBtn.disabled = true;
+            submitBtn.innerText = '已提交';
+        }
+
+        // 自动恢复上次会话
+        async function autoResume() {
+            const savedUsername = localStorage.getItem('ratingUsername');
+            const savedSessionId = localStorage.getItem('sessionId');
+            
+            if (savedUsername && savedSessionId) {
+                usernameInput.value = savedUsername;
+                sessionId = savedSessionId;
+                progressPanel.style.display = 'block';
+                sidebar.style.display = 'block';
+                userArea.style.display = 'none';
+                
+                await loadSessionStatus();
+            } else {
+                loadGlobalProgress();
+            }
+        }
+
+        // 页面加载
+        initDomRefs();
+        autoResume();
+    </script>
+</body>
+</html>
